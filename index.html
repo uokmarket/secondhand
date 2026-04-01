@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UoK Marketplace</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<style>
+body{background:#f5f5f5;color:black;transition:.3s}
+.dark{background:#121212;color:white}
+.navbar{background:#0077b6}
+.page{display:none}
+.active{display:block}
+.card:hover{transform:scale(1.03);transition:0.3s}
+img.preview{height:80px;margin:5px;border-radius:8px}
+.footer{text-align:center;margin:20px;font-size:14px;color:gray}
+</style>
+</head>
+<body>
+
+<nav class="navbar p-2">
+<button onclick="showPage('home')" class="btn btn-light">Home</button>
+<button onclick="requireLogin('post')" class="btn btn-light">Post</button>
+<button onclick="requireLogin('cart')" class="btn btn-light">Cart</button>
+<button onclick="showPage('about')" class="btn btn-light">About</button>
+<button onclick="toggleDarkMode()" class="btn btn-dark">🌙</button>
+<button id="loginBtn" onclick="showPage('login')" class="btn btn-warning">Login</button>
+<button id="logoutBtn" onclick="logout()" class="btn btn-danger" style="display:none">Logout</button>
+</nav>
+
+<div id="home" class="page active container">
+<h2>Marketplace</h2>
+<div class="row mb-3">
+  <div class="col-md-6"><input id="search" onkeyup="searchItems()" class="form-control" placeholder="Search"></div>
+  <div class="col-md-3"><input id="minPrice" type="number" oninput="searchItems()" class="form-control" placeholder="Min Price"></div>
+  <div class="col-md-3"><input id="maxPrice" type="number" oninput="searchItems()" class="form-control" placeholder="Max Price"></div>
+</div>
+<input id="locationFilter" class="form-control mb-3" placeholder="Location" oninput="searchItems()">
+
+<img src="https://images.unsplash.com/photo-1602524815158-5c676dc0f8d2" class="img-fluid rounded mb-3 shadow">
+<div id="items" class="row"></div>
+</div>
+
+<div id="login" class="page container">
+<h2>Login</h2>
+<input id="email" class="form-control mb-2" placeholder="Email">
+<div class="input-group mb-2">
+<input id="password" type="password" class="form-control" placeholder="Password">
+<button class="btn btn-secondary" onclick="togglePassword('password')">👁</button>
+</div>
+<button onclick="login()" class="btn btn-primary">Login</button>
+<hr>
+<button class="btn btn-danger" onclick="socialLogin('Google')">Google</button>
+<button class="btn btn-primary" onclick="socialLogin('Facebook')">Facebook</button>
+<p onclick="showPage('forgot')">Forgot Password?</p>
+<p onclick="showPage('register')">Create Account</p>
+</div>
+
+<div id="register" class="page container">
+<h2>Create Account</h2>
+<input id="regEmail" class="form-control mb-2" placeholder="Email">
+<div class="input-group mb-2">
+<input id="regPass" type="password" class="form-control" placeholder="Password">
+<button class="btn btn-secondary" onclick="togglePassword('regPass')">👁</button>
+</div>
+<div class="input-group mb-2">
+<input id="confirmPass" type="password" class="form-control" placeholder="Confirm Password">
+<button class="btn btn-secondary" onclick="togglePassword('confirmPass')">👁</button>
+</div>
+<button onclick="register()" class="btn btn-success">Register</button>
+<p onclick="showPage('login')">Back</p>
+</div>
+
+<div id="post" class="page container">
+<h2>Post Item</h2>
+<input id="itemName" class="form-control mb-2" placeholder="Item">
+<input id="location" class="form-control mb-2" placeholder="Location">
+<input id="price" class="form-control mb-2" placeholder="Price (KSh)">
+<input id="imageFiles" type="file" multiple accept="image/*" class="form-control mb-2" onchange="previewImages()">
+<div id="preview"></div>
+<button onclick="addItem()" class="btn btn-success">Post</button>
+</div>
+
+<div id="cart" class="page container">
+<h2>Cart</h2>
+<ul id="cartList"></ul>
+Total: <span id="total">0</span>
+</div>
+
+<div id="about" class="page container">
+<h2>About System</h2>
+<img src="https://images.unsplash.com/photo-1590487980686-38f59124d0b7" class="img-fluid rounded mb-3 shadow">
+<p>This marketplace helps University students and surrounding communities buy and sell second-hand items easily and securely.</p>
+<p>Users can post items, search with filters, and communicate through provided contact information.</p>
+<p>The platform promotes affordability, sustainability, and convenience by reusing items, reducing waste, and earning income opportunities.</p>
+</div>
+
+<div id="forgot" class="page container">
+<h2>Reset</h2>
+<input id="otpEmail" class="form-control mb-2" placeholder="Email">
+<button onclick="sendOTP()" class="btn btn-warning">Send OTP</button>
+<input id="otp" class="form-control mt-2" placeholder="OTP">
+<button onclick="verifyOTP()" class="btn btn-success">Verify</button>
+<p onclick="showPage('login')">Back</p>
+</div>
+
+<div class="footer">&copy; 2026 University of Kabianga Marketplace. All Rights Reserved.</div>
+
+<script>
+let users=[],loggedIn=false,items=JSON.parse(localStorage.getItem('items'))||[],cart=[],otpGen="";
+
+function saveItems(){localStorage.setItem('items',JSON.stringify(items))}
+function toggleDarkMode(){document.body.classList.toggle('dark')}
+function showPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.getElementById(p).classList.add('active')}
+function requireLogin(p){if(!loggedIn){alert('Login first');showPage('login')}else showPage(p)}
+function togglePassword(id){let x=document.getElementById(id);x.type=x.type==='password'?'text':'password'}
+
+function register(){let e=regEmail.value,p=regPass.value,c=confirmPass.value;if(!e||!p)return alert('Fill all');if(p.length<6)return alert('Weak');if(p!==c)return alert('Mismatch');users.push({e,p});alert('Registered');showPage('login')}
+function login(){let e=email.value,p=password.value;let u=users.find(x=>x.e===e&&x.p===p);if(u){loggedIn=true;loginBtn.style.display='none';logoutBtn.style.display='inline';showPage('home')}else alert('Wrong')}
+function socialLogin(type){let email=prompt(type+' Email');let pass=prompt(type+' Password');if(email&&pass.length>=6){loggedIn=true;loginBtn.style.display='none';logoutBtn.style.display='inline';showPage('home')}else alert('Invalid')}
+function logout(){location.reload()}
+
+function previewImages(){let preview=document.getElementById('preview');preview.innerHTML='';let files=imageFiles.files;for(let f of files){let reader=new FileReader();reader.onload=e=>{let img=document.createElement('img');img.src=e.target.result;img.className='preview';preview.appendChild(img)};reader.readAsDataURL(f)}}
+
+function addItem(){let files=imageFiles.files;if(files.length===0)return alert('Select images');let images=[],count=0;for(let f of files){let reader=new FileReader();reader.onload=e=>{images.push(e.target.result);count++;if(count===files.length){let item={name:itemName.value,location:location.value,price:+price.value,images};items.push(item);saveItems();displayItems();showPage('home')}};reader.readAsDataURL(f)}}
+
+function displayItems(){let c=document.getElementById('items');c.innerHTML='';items.forEach((i,idx)=>{let imgs=i.images.map(img=>`<img src='${img}' style='height:60px'>`).join('');c.innerHTML+=`<div class='col-md-3'><div class='card p-2'><h5>${i.name}</h5><p>Location: ${i.location}</p><p>KSh ${i.price}</p>${imgs}<button onclick='addToCart(${idx})'>Add</button></div></div>`})}
+
+function searchItems(){let q=search.value.toLowerCase(),min=+minPrice.value||0,max=+maxPrice.value||Infinity,loc=locationFilter.value.toLowerCase();let c=document.getElementById('items');c.innerHTML='';items.filter(i=>i.name.toLowerCase().includes(q)&&i.price>=min&&i.price<=max&&i.location.toLowerCase().includes(loc)).forEach((i,idx)=>{let imgs=i.images.map(img=>`<img src='${img}' style='height:60px'>`).join('');c.innerHTML+=`<div class='col-md-3'><div class='card p-2'><h5>${i.name}</h5><p>Location: ${i.location}</p><p>KSh ${i.price}</p>${imgs}</div></div>`})}
+
+function addToCart(i){cart.push(items[i]);updateCart()}
+function updateCart(){let t=0;cartList.innerHTML='';cart.forEach((c,i)=>{t+=c.price;cartList.innerHTML+=`<li>${c.name}<button onclick='remove(${i})'>X</button></li>`});total.innerText=t}
+function remove(i){cart.splice(i,1);updateCart()}
+
+function sendOTP(){otpGen=Math.floor(1000+Math.random()*9000);alert('OTP '+otpGen)}
+function verifyOTP(){if(otp.value==otpGen){alert('Verified');showPage('login')}else alert('Wrong')}
+
+window.onload=displayItems;
+</script>
+
+</body>
+</html>
